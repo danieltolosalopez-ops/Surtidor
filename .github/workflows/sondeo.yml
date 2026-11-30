@@ -7,10 +7,14 @@ permissions:
 jobs:
   sondeo:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node sondeo.mjs
+      - run: node scripts/datos.mjs salida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: datos
+          path: salida
