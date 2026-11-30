@@ -63,6 +63,7 @@ const js = async (expr) => {
   return r.result?.result?.value;
 };
 const api = {
+  cdp, // acceso directo al protocolo de Chrome (permisos, ubicación simulada…)
   base: `http://127.0.0.1:${puertoWeb}/`,
   errores,
   esperar,

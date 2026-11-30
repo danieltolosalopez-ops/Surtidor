@@ -11,7 +11,7 @@
     pad(r) { const a = (this.n - this.s) * r, b = (this.e - this.w) * r; return new Bounds(this.s - a, this.w - b, this.n + a, this.e + b); }
     contains(c) { const p = ll(c); return p.lat >= this.s && p.lat <= this.n && p.lng >= this.w && p.lng <= this.e; }
   }
-  class Evented { on(ev, fn) { (this._h ??= {})[ev] ??= []; this._h[ev].push(fn); return this; } fire(ev, e = {}) { (this._h?.[ev] || []).forEach((f) => f(e)); return this; } }
+  class Evented { on(ev, fn) { (this._h ??= {})[ev] ??= []; this._h[ev].push(fn); return this; } once(ev, fn) { const w = (e) => { this._h[ev] = this._h[ev].filter((x) => x !== w); fn(e); }; return this.on(ev, w); } fire(ev, e = {}) { (this._h?.[ev] || []).forEach((f) => f(e)); return this; } }
   class MapS extends Evented {
     constructor(id) {
       super(); this.el = document.getElementById(id); this.children = new Set();

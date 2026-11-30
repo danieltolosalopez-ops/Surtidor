@@ -1,8 +1,13 @@
 // Capturas para Google Play y App Store (las hace GitHub: Actions → Capturas de las tiendas).
-// Necesita internet: precios de la web publicada, mapa y buscador.
+// Necesita internet: precios de la web publicada, mapa y buscador. IDIOMA=es|en|fr|pt (por defecto es).
+const IDIOMA = process.env.IDIOMA || 'es';
+const LUGAR = { es: 'Madrid, España', en: 'Lisbon, Portugal', fr: 'Lyon, France', pt: 'Porto, Portugal' }[IDIOMA] || 'Madrid, España';
+
 export default async ({ ir, js, captura, escribir, esperar }) => {
-  await ir(''); await js('localStorage.clear(); true'); await ir(''); await esperar(5000);
-  await escribir('#q', 'Madrid, España');
+  await ir('');
+  await js(`localStorage.clear(); localStorage.setItem('surtidor:lang', ${JSON.stringify(JSON.stringify(IDIOMA))}); localStorage.setItem('surtidor:geoAsked', 'true'); true`);
+  await ir(''); await esperar(5000);
+  await escribir('#q', LUGAR);
   await js("document.querySelector('#search').requestSubmit()");
   await esperar(7000);
   await captura('01-mapa');

@@ -18,34 +18,34 @@
   <header class="topbar">
     <form id="search" class="search" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-      <label class="sr" for="q">Buscar un lugar</label>
-      <input id="q" type="search" placeholder="Buscar ciudad, calle o código postal" autocomplete="off" enterkeyhint="search">
+      <label class="sr" for="q" data-i18n="searchLabel">Buscar un lugar</label>
+      <input id="q" type="search" data-i18n-attr="placeholder:searchPh" placeholder="Buscar ciudad, calle o código postal" autocomplete="off" enterkeyhint="search">
     </form>
-    <button id="btn-settings" class="icon-btn" type="button" aria-label="Ajustes">
+    <button id="btn-settings" class="icon-btn" type="button" aria-label="Ajustes" data-i18n-attr="aria-label:settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
     </button>
   </header>
 
-  <nav id="fuels" class="fuels" aria-label="Elige combustible"></nav>
+  <nav id="fuels" class="fuels" aria-label="Elige combustible" data-i18n-attr="aria-label:chooseFuel"></nav>
 
-  <div id="map" role="application" aria-label="Mapa de gasolineras"></div>
+  <div id="map" role="application" aria-label="Mapa de gasolineras" data-i18n-attr="aria-label:mapLabel"></div>
 
-  <button id="btn-locate" class="fab" type="button" aria-label="Ir a mi ubicación">
+  <button id="btn-locate" class="fab" type="button" aria-label="Ir a mi ubicación" data-i18n-attr="aria-label:locateMe">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
   </button>
 
-  <section id="sheet" class="sheet" aria-label="Lista de gasolineras">
-    <button id="sheet-handle" class="handle" type="button" aria-label="Mostrar u ocultar la lista" aria-expanded="false"><span></span></button>
+  <section id="sheet" class="sheet" aria-label="Lista de gasolineras" data-i18n-attr="aria-label:listLabel">
+    <button id="sheet-handle" class="handle" type="button" aria-label="Mostrar u ocultar la lista" data-i18n-attr="aria-label:toggleList" aria-expanded="false"><span></span></button>
 
     <div id="listview" class="view">
       <div class="sheet-head">
-        <h1 id="sheet-title">Gasolineras baratas</h1>
-        <p id="sheet-sub" class="muted">Cargando precios oficiales…</p>
+        <h1 id="sheet-title" data-i18n="cheapStations">Gasolineras baratas</h1>
+        <p id="sheet-sub" class="muted" data-i18n="loading">Cargando precios oficiales…</p>
         <div class="tools">
-          <div class="seg" role="group" aria-label="Ordenar por">
-            <button type="button" data-sort="price">Precio</button>
-            <button type="button" data-sort="saving">Ahorro real</button>
-            <button type="button" data-sort="dist">Distancia</button>
+          <div class="seg" role="group" aria-label="Ordenar por" data-i18n-attr="aria-label:sortBy">
+            <button type="button" data-sort="price" data-i18n="sortPrice">Precio</button>
+            <button type="button" data-sort="saving" data-i18n="sortSaving">Ahorro real</button>
+            <button type="button" data-sort="dist" data-i18n="sortDist">Distancia</button>
           </div>
           <button id="btn-favs" class="ghost" type="button" aria-pressed="false">Favoritas</button>
         </div>
@@ -60,24 +60,27 @@
 
   <dialog id="settings" class="dialog" aria-labelledby="settings-title">
     <form method="dialog" id="settings-form">
-      <h2 id="settings-title">Ajustes</h2>
-      <label>Litros que sueles echar
+      <h2 id="settings-title" data-i18n="settings">Ajustes</h2>
+      <label><span data-i18n="litersLabel">Litros que sueles echar</span>
         <input name="liters" type="number" inputmode="decimal" min="5" max="200" step="1" required>
       </label>
-      <label>Consumo de tu coche (L/100 km)
+      <label><span data-i18n="consumptionLabel">Consumo de tu coche (L/100 km)</span>
         <input name="consumption" type="number" inputmode="decimal" min="2" max="30" step="0.1" required>
       </label>
-      <label>Buscar en un radio de
+      <label><span data-i18n="radiusLabel">Buscar en un radio de</span>
         <select name="radius">
           <option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option>
           <option value="20">20 km</option><option value="50">50 km</option>
         </select>
       </label>
-      <label class="check"><input name="hideRestricted" type="checkbox"> Ocultar gasolineras de venta restringida (solo socios)</label>
-      <p class="muted small">El “ahorro real” compara cada gasolinera con la más cercana y descuenta el combustible que gastas en el desvío (ida y vuelta).</p>
+      <label class="check"><input name="hideRestricted" type="checkbox"> <span data-i18n="hideRestricted">Ocultar gasolineras de venta restringida (solo socios)</span></label>
+      <label><span data-i18n="languageLabel">Idioma</span>
+        <select name="lang" id="lang-select"></select>
+      </label>
+      <p class="muted small" data-i18n="savingHelp">El “ahorro real” compara cada gasolinera con la más cercana y descuenta el combustible que gastas en el desvío (ida y vuelta).</p>
       <div class="dialog-actions">
-        <button value="cancel" class="ghost" type="submit" formnovalidate>Cancelar</button>
-        <button value="save" class="primary" type="submit">Guardar</button>
+        <button value="cancel" class="ghost" type="submit" formnovalidate data-i18n="cancel">Cancelar</button>
+        <button value="save" class="primary" type="submit" data-i18n="save">Guardar</button>
       </div>
     </form>
   </dialog>

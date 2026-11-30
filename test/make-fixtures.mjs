@@ -84,4 +84,33 @@ for (let i = 0; i < 1200; i++) {
   });
 }
 await writeFile(path.join(dir, 'FR.json'), JSON.stringify(fr));
-console.log(`Fixtures: ${list.length} ES, ${fr.length} FR -> ${dir}`);
+
+// Portugal (DGEG): una fila por posto y combustible
+const pt = [];
+const ptFuels = ['Gasolina simples 95', 'Gasóleo simples', 'Gasóleo especial', 'Gasolina especial 98', 'GPL Auto', 'Gasóleo colorido'];
+for (let i = 0; i < 1300; i++) {
+  const [la, lo, loc] = pick([[38.72, -9.14, 'LISBOA'], [41.15, -8.61, 'PORTO'], [37.02, -7.93, 'FARO'], [32.65, -16.91, 'FUNCHAL']]);
+  const lat = +(la + (rnd() - 0.5) * 0.5).toFixed(5), lon = +(lo + (rnd() - 0.5) * 0.5).toFixed(5);
+  const base = 1.75 + rnd() * 0.2;
+  for (const fuel of ptFuels) {
+    if (fuel !== 'Gasolina simples 95' && fuel !== 'Gasóleo simples' && rnd() < 0.5) continue;
+    const price = fuel === 'GPL Auto' ? 0.95 : fuel.startsWith('Gasóleo') ? base - 0.1 : base;
+    pt.push({ Id: 60000 + i, Nome: `POSTO ${i}`, TipoPosto: i % 40 === 0 ? 'Autoestrada' : 'Outro', Municipio: loc, Preco: `${price.toFixed(3).replace('.', ',')} €`,
+      Marca: pick(['GALP', 'REPSOL', 'BP', 'PRIO', 'Genérico']), Combustivel: fuel, DataAtualizacao: i === 5 ? '2025-01-01 10:00' : '2026-11-24 12:45',
+      Distrito: 'Lisboa', Morada: `RUA DE TESTE ${i}`, Localidade: loc, CodPostal: '1000-001', Latitude: lat, Longitude: lon, Quantidade: 0 });
+  }
+}
+await writeFile(path.join(dir, 'PT.json'), JSON.stringify({ status: true, mensagem: 'sucesso', resultado: pt }));
+
+// México: dos XML (estaciones y precios)
+let places = '<?xml version="1.0" encoding="utf-8"?>\n<places>\n', mxPrices = places;
+for (let i = 0; i < 3500; i++) {
+  const [la, lo] = pick([[19.43, -99.13], [20.67, -103.35], [25.69, -100.32], [21.16, -86.85]]);
+  places += `  <place place_id="${2000 + i}">\n    <name>GASOLINERA ${i} SA DE CV</name>\n    <cre_id>PL/${i}/EXP/ES/2015</cre_id>\n    <location>\n      <x>${(lo + (rnd() - 0.5) * 0.4).toFixed(5)}</x>\n      <y>${(la + (rnd() - 0.5) * 0.4).toFixed(5)}</y>\n    </location>\n  </place>\n`;
+  const reg = 22 + rnd() * 3;
+  mxPrices += `  <place place_id="${2000 + i}">\n    <gas_price type="regular">${reg.toFixed(2)}</gas_price>\n    <gas_price type="premium">${(reg + 4.5).toFixed(2)}</gas_price>\n  </place>\n`;
+  if (rnd() < 0.5) mxPrices += `  <place place_id="${2000 + i}">\n    <gas_price type="diesel">${(reg + 3).toFixed(2)}</gas_price>\n  </place>\n`;
+}
+await writeFile(path.join(dir, 'MX-places'), places + '</places>\n');
+await writeFile(path.join(dir, 'MX-prices'), mxPrices + '</places>\n');
+console.log(`Fixtures: ${list.length} ES, ${fr.length} FR, ${pt.length} filas PT, 3500 MX -> ${dir}`);

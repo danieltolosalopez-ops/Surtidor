@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { parsePrice, tileKey, tilesForBounds, distanceKm, netSaving, priceScale, normKey, titleCase, formatPrice, timeAgo, esc } from '../public/core.js';
 import { madridToISO, parse as parseES } from '../scripts/providers/es.mjs';
+import { parse as parsePT } from '../scripts/providers/pt.mjs';
+import { cleanName as cleanMX } from '../scripts/providers/mx.mjs';
 
 assert.equal(parsePrice('1,589', 'g95'), 1.589);
 assert.equal(parsePrice('1589', 'g95'), 1.589, 'milésimas');
@@ -49,5 +51,34 @@ const sw = parsedES.find((s) => s.id === 'swap');
 assert.deepEqual([sw.lat, sw.lon], [42.345, -8.612], 'latitud y longitud intercambiadas');
 assert.equal(parsedES.some((s) => s.id === 'fuera'), false, 'fuera de España');
 assert.ok(parsedES.some((s) => s.id === 'hierro'), 'Canarias (El Hierro) se mantiene');
+
+// Monedas: el peso mexicano tiene otro rango de precios y no se interpreta como milésimas
+assert.equal(parsePrice('23.59', 'regular', 'MXN'), 23.59);
+assert.equal(parsePrice('23.59', 'regular'), null, 'en euros sería un precio absurdo');
+assert.equal(parsePrice('2000', 'regular', 'MXN'), null);
+assert.equal(formatPrice(1.5, 3, '.'), '1.500');
+
+// Portugal: filas por combustible -> una estación con todos sus precios
+const ptRows = [];
+for (let i = 0; i < 1500; i++) {
+  ptRows.push({ Id: i, Marca: 'GALP', Nome: 'X', Combustivel: 'Gasolina simples 95', Preco: '1,904 €', DataAtualizacao: '2026-11-30 12:45', Latitude: 38.7, Longitude: -9.1, Morada: 'RUA A', Localidade: 'LISBOA' });
+  ptRows.push({ Id: i, Marca: 'GALP', Nome: 'X', Combustivel: 'Gasóleo simples', Preco: '2,086 €', DataAtualizacao: '2026-11-30 10:00', Latitude: 38.7, Longitude: -9.1 });
+  ptRows.push({ Id: i, Marca: 'GALP', Nome: 'X', Combustivel: 'Gasóleo de aquecimento', Preco: '1,200 €', Latitude: 38.7, Longitude: -9.1 });
+}
+ptRows.push({ Id: 'esp98', Marca: 'Genérico', Nome: 'Posto Sul', Combustivel: 'Gasolina especial 98', Preco: '2,134 €', DataAtualizacao: '2026-11-30 10:00', Latitude: 41.1, Longitude: -8.6 });
+ptRows.push({ Id: 'viejo', Marca: 'BP', Combustivel: 'Gasolina simples 95', Preco: '1,500 €', DataAtualizacao: '2025-01-01 10:00', Latitude: 41.1, Longitude: -8.6 });
+const parsedPT = parsePT(JSON.stringify({ resultado: ptRows }), Date.parse('2026-11-30T15:00:00Z'));
+const p0 = parsedPT.find((s) => s.id === '0');
+assert.deepEqual(p0.prices, { g95: 1.904, diesel: 2.086 }, 'sin gasóleo de calefacción');
+assert.equal(p0.updated, '2026-11-30T12:45:00.000Z', 'hora de Lisboa (invierno = UTC)');
+assert.equal(p0.name, 'Galp');
+assert.deepEqual(parsedPT.find((s) => s.id === 'esp98').prices, { g98: 2.134 }, 'especial 98 como 98 si no hay otra');
+assert.equal(parsedPT.find((s) => s.id === 'esp98').name, 'Posto Sul', 'marca genérica: se usa el nombre');
+assert.equal(parsedPT.some((s) => s.id === 'viejo'), false, 'precios de hace más de 90 días fuera');
+
+// México: nombres sin forma jurídica
+assert.equal(cleanMX('ESTACION HIPODROMO SA DE CV'), 'Estacion Hipodromo');
+assert.equal(cleanMX('SERVICIO LOS ALAMOS, S.A. DE C.V.'), 'Servicio los Alamos');
+assert.equal(cleanMX('DIAZ GAS S DE RL DE CV'), 'Diaz Gas');
 
 console.log('core: todas las pruebas OK');

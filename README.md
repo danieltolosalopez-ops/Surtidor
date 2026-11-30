@@ -1,6 +1,6 @@
 # Surtidor — mapa de gasolineras baratas
 
-Web y app que muestran en un mapa **todas las gasolineras de España y Francia** con sus **precios oficiales**, actualizados cada 30 minutos. Ordena por precio, por distancia o por **ahorro real** (descuenta el combustible que gastas en el desvío), y muestra cuánto cuesta llenar el depósito.
+Web y app que muestran en un mapa **todas las gasolineras de España, Francia, Portugal y México** con sus **precios oficiales**, actualizados cada 30 minutos. Está en **español, inglés, francés y portugués** (elige sola el idioma del móvil; se cambia en Ajustes) y, si la persona da permiso, **la localiza al abrirse** y le enseña las más baratas a su alrededor sin buscar nada. Ordena por precio, por distancia o por **ahorro real** (descuenta el combustible que gastas en el desvío), y muestra cuánto cuesta llenar el depósito.
 
 - **Coste de funcionamiento: 0 €.** No hay servidor: GitHub descarga los precios cada 30 min y publica la web gratis.
 - **Una sola base de código** para la web, la app instalable desde el navegador (PWA), Android e iPhone.
@@ -27,9 +27,11 @@ surtidor/
 │   └── providers/
 │       ├── _time.mjs         ← conversión de horas locales
 │       ├── es.mjs            ← España (Ministerio)
-│       └── fr.mjs            ← Francia (Ministère de l'Économie)
+│       ├── fr.mjs            ← Francia (Ministère de l'Économie)
+│       ├── pt.mjs            ← Portugal (DGEG)
+│       └── mx.mjs            ← México (Comisión Nacional de Energía, antes CRE)
 ├── public/                   ← la app (esto es lo que ve el usuario)
-│   ├── index.html  app.js  core.js  config.js  styles.css
+│   ├── index.html  app.js  core.js  i18n.js (idiomas)  config.js  styles.css
 │   ├── ads.js  sw.js  manifest.webmanifest  icon.svg  privacy.html
 │   └── icons/ icon-192.png  icon-512.png  maskable-512.png
 ├── store/                    ← imágenes para Google Play / App Store
@@ -168,13 +170,18 @@ La app es solo para iPhone y en vertical, así que App Store no pide capturas de
 
 ---
 
-## 8. Añadir más países
+## 8. Países e idiomas
 
-1. Copia `scripts/providers/fr.mjs` como `scripts/providers/xx.mjs`.
-2. Rellena `meta` (código, nombre, fuente, licencia) y haz que `fetchStations()` devuelva una lista de estaciones con `{ id, lat, lon, name, address, city, hours, prices: { g95, diesel, … }, updated }`.
-3. Añádelo a `ALL_PROVIDERS` en `scripts/build-data.mjs`.
+**Países con precios oficiales:** España, Francia, Portugal y México. La app enseña solo los combustibles del país que estás mirando (en México: regular, premium y diésel, en pesos) y cada precio en su moneda.
 
-Fuentes oficiales candidatas (revisa sus condiciones de uso antes): Italia (MIMIT «Osservaprezzi carburanti», actualización diaria), Alemania (Tankerkönig, con clave gratuita, licencia CC BY 4.0), Reino Unido (Fuel Finder, API con registro), Portugal (DGEG), Austria (E-Control), Australia (NSW FuelCheck, WA FuelWatch). EE. UU. y la mayoría de países no publican precios oficiales por gasolinera.
+**Idiomas:** español, inglés, francés y portugués, en `public/i18n.js`. La app usa el idioma del móvil (inglés si no es ninguno de esos) y se puede cambiar en Ajustes. Para añadir uno, copia el bloque `en` de `i18n.js`, tradúcelo y añádelo a `LANGS`.
+
+**Añadir un país:**
+1. Copia `scripts/providers/pt.mjs` como `scripts/providers/xx.mjs`.
+2. Rellena `meta` (código, nombre, moneda, fuente, licencia) y haz que `fetchStations()` devuelva una lista de estaciones con `{ id, lat, lon, name, address, city, hours, prices: { g95, diesel, … }, updated }`. Si la moneda no es el euro, añádela a `CURRENCIES` en `public/core.js`.
+3. Añádelo a `ALL_PROVIDERS` en `scripts/build-data.mjs` y una vista inicial en `REGION_VIEWS` (`public/app.js`).
+
+**Probados y descartados (noviembre de 2026):** Italia (MIMIT) y Reino Unido (Fuel Finder) publican datos oficiales, pero sus servidores no responden fuera de su país, así que GitHub no puede descargarlos; solo funcionarían con un ordenador propio en ese país (README, apartado 2). Alemania (Tankerkönig) exige clave y limita las descargas masivas. EE. UU. y la mayoría de países no publican precios oficiales por gasolinera.
 
 ---
 

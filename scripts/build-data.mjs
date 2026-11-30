@@ -13,8 +13,10 @@ import path from 'node:path';
 import { FUELS, SUMMARY_FUELS, TILE_DEG, tileKey } from '../public/core.js';
 import * as es from './providers/es.mjs';
 import * as fr from './providers/fr.mjs';
+import * as pt from './providers/pt.mjs';
+import * as mx from './providers/mx.mjs';
 
-const ALL_PROVIDERS = [es, fr];
+const ALL_PROVIDERS = [es, fr, pt, mx];
 const OUT = path.resolve(process.argv[2] || 'public/data');
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const FIXTURES_DIR = process.env.FIXTURES_DIR;
@@ -43,7 +45,11 @@ async function fetchText(url, { headers = {}, timeoutMs = 120000, retries = 3 } 
 }
 
 function fixtureFetcher(code) {
-  return async () => readFile(path.join(FIXTURES_DIR, `${code}.json`), 'utf8');
+  // <PAÍS>-<último tramo de la URL> si existe (países con varios archivos); si no, <PAÍS>.json
+  return async (url) => {
+    const name = String(url).split('?')[0].split('/').pop();
+    try { return await readFile(path.join(FIXTURES_DIR, `${code}-${name}`), 'utf8'); } catch { return readFile(path.join(FIXTURES_DIR, `${code}.json`), 'utf8'); }
+  };
 }
 
 /** Formato compacto que viaja a la app (claves cortas = archivos más pequeños). */
@@ -54,6 +60,8 @@ function compact(s) {
   if (s.city) o.c = s.city;
   if (s.hours) o.h = s.hours;
   if (s.restricted) o.r = 1;
+  if (s.motorway) o.m = 1; // estación de autopista
+  if (s.h24) o.t = 1;      // autoservicio 24 h
   if (s.updated) o.u = s.updated;
   return o;
 }
@@ -98,16 +106,26 @@ async function writeCountry(meta, tiles, common = null, extra = {}) {
   const summary = {};
   const notAfter = new Date(Date.now() + 10 * 60000).toISOString(); // ignora fechas futuras erróneas
   let count = 0, latest = common && common <= notAfter ? common : null;
+  const fuels = new Map();
+  let s0 = 90, w0 = 180, n0 = -90, e0 = -180;
   for (const [key, list] of tiles) {
     await writeFile(path.join(dir, `${key}.json`), JSON.stringify({ country: meta.code, tile: key, stations: list }));
     summary[key] = summarize(list);
     count += list.length;
-    for (const s of list) if (s.u && s.u <= notAfter && (!latest || s.u > latest)) latest = s.u;
+    for (const s of list) {
+      if (s.u && s.u <= notAfter && (!latest || s.u > latest)) latest = s.u;
+      for (const f of Object.keys(s.p)) fuels.set(f, (fuels.get(f) || 0) + 1);
+      s0 = Math.min(s0, s.a); n0 = Math.max(n0, s.a); w0 = Math.min(w0, s.o); e0 = Math.max(e0, s.o);
+    }
   }
+  // Combustibles del país, del más vendido al menos (la app solo enseña los de los países a la vista).
+  const fuelList = [...fuels].filter(([, n]) => n >= Math.min(20, count * 0.002)).sort((a, b) => b[1] - a[1]).map(([f]) => f);
   return {
     code: meta.code, name: meta.name, currency: meta.currency,
     source: meta.source, sourceUrl: meta.sourceUrl, license: meta.license,
-    updated: latest, stationsUpdated: common, count, tiles: summary, ...extra,
+    updated: latest, stationsUpdated: common, count, fuels: fuelList,
+    bbox: count ? [+s0.toFixed(2), +w0.toFixed(2), +n0.toFixed(2), +e0.toFixed(2)] : null,
+    tiles: summary, ...extra,
   };
 }
 

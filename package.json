@@ -2,7 +2,7 @@
   "name": "surtidor",
   "version": "1.0.0",
   "private": true,
-  "description": "Mapa de gasolineras con precios oficiales en tiempo real (España y Francia, ampliable).",
+  "description": "Mapa de gasolineras con precios oficiales en tiempo real (España, Francia, Portugal y México) en español, inglés, francés y portugués.",
   "type": "module",
   "scripts": {
     "data": "node scripts/build-data.mjs public/data",

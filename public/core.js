@@ -1,25 +1,41 @@
 // core.js — lógica compartida entre la app (navegador) y el generador de datos (Node).
 // Sin dependencias. Todo lo que aquí hay se puede probar con `node test/core.test.mjs`.
 
-/** Combustibles normalizados. Cada país traduce sus nombres oficiales a estos códigos. */
+/**
+ * Combustibles normalizados. Cada país traduce sus nombres oficiales a estos códigos.
+ * min/max: precio razonable en euros (o libras) por unidad; para otras monedas se multiplica por su factor.
+ * Los nombres que ve el usuario están traducidos en i18n.js; `label` es el nombre en español (datos y tests).
+ */
 export const FUELS = {
-  g95:     { label: 'Gasolina 95',              short: '95',   unit: '€/L',  min: 0.3, max: 4 },
-  g95e10:  { label: 'Gasolina 95 E10',          short: 'E10',  unit: '€/L',  min: 0.3, max: 4 },
-  g95p:    { label: 'Gasolina 95 Premium',      short: '95+',  unit: '€/L',  min: 0.3, max: 4 },
-  g98:     { label: 'Gasolina 98',              short: '98',   unit: '€/L',  min: 0.3, max: 4 },
-  diesel:  { label: 'Diésel',                   short: 'D',    unit: '€/L',  min: 0.3, max: 4 },
-  dieselp: { label: 'Diésel Premium',           short: 'D+',   unit: '€/L',  min: 0.3, max: 4 },
-  hvo:     { label: 'Diésel renovable (HVO)',   short: 'HVO',  unit: '€/L',  min: 0.3, max: 5 },
-  e85:     { label: 'Bioetanol E85',            short: 'E85',  unit: '€/L',  min: 0.2, max: 4 },
-  glp:     { label: 'GLP / Autogás',            short: 'GLP',  unit: '€/L',  min: 0.2, max: 3 },
-  gnc:     { label: 'Gas natural (GNC)',        short: 'GNC',  unit: '€/kg', min: 0.2, max: 5 },
-  gnl:     { label: 'Gas natural licuado (GNL)',short: 'GNL',  unit: '€/kg', min: 0.2, max: 5 },
-  h2:      { label: 'Hidrógeno',                short: 'H₂',   unit: '€/kg', min: 1,   max: 40 },
-  adblue:  { label: 'AdBlue',                   short: 'AdB',  unit: '€/L',  min: 0.2, max: 5 },
+  g95:     { label: 'Gasolina 95',              short: '95',   per: 'L',  unit: '€/L',  min: 0.3, max: 4 },
+  g95e10:  { label: 'Gasolina 95 E10',          short: 'E10',  per: 'L',  unit: '€/L',  min: 0.3, max: 4 },
+  g95p:    { label: 'Gasolina 95 Premium',      short: '95+',  per: 'L',  unit: '€/L',  min: 0.3, max: 4 },
+  g98:     { label: 'Gasolina 98',              short: '98',   per: 'L',  unit: '€/L',  min: 0.3, max: 4 },
+  regular: { label: 'Gasolina regular',         short: 'Reg',  per: 'L',  unit: '$/L',  min: 0.3, max: 4 },
+  premium: { label: 'Gasolina premium',         short: 'Prem', per: 'L',  unit: '$/L',  min: 0.3, max: 4 },
+  diesel:  { label: 'Diésel',                   short: 'D',    per: 'L',  unit: '€/L',  min: 0.3, max: 4 },
+  dieselp: { label: 'Diésel Premium',           short: 'D+',   per: 'L',  unit: '€/L',  min: 0.3, max: 4 },
+  hvo:     { label: 'Diésel renovable (HVO)',   short: 'HVO',  per: 'L',  unit: '€/L',  min: 0.3, max: 5 },
+  e85:     { label: 'Bioetanol E85',            short: 'E85',  per: 'L',  unit: '€/L',  min: 0.2, max: 4 },
+  glp:     { label: 'GLP / Autogás',            short: 'GLP',  per: 'L',  unit: '€/L',  min: 0.2, max: 3 },
+  gnc:     { label: 'Gas natural (GNC)',        short: 'GNC',  per: 'kg', unit: '€/kg', min: 0.2, max: 5 },
+  gnl:     { label: 'Gas natural licuado (GNL)',short: 'GNL',  per: 'kg', unit: '€/kg', min: 0.2, max: 5 },
+  h2:      { label: 'Hidrógeno',                short: 'H₂',   per: 'kg', unit: '€/kg', min: 1,   max: 40 },
+  adblue:  { label: 'AdBlue',                   short: 'AdB',  per: 'L',  unit: '€/L',  min: 0.2, max: 5 },
+};
+
+/** Orden de los combustibles en la app (solo se muestran los que hay en los países a la vista). */
+export const FUEL_ORDER = ['g95', 'diesel', 'regular', 'premium', 'g98', 'g95e10', 'dieselp', 'g95p', 'glp', 'hvo', 'e85', 'gnc', 'gnl', 'h2', 'adblue'];
+
+/** Monedas: símbolo, decimales que se muestran y factor frente al euro para validar precios. */
+export const CURRENCIES = {
+  EUR: { symbol: '€', digits: 3, factor: 1 },
+  GBP: { symbol: '£', digits: 3, factor: 1 },
+  MXN: { symbol: '$', digits: 2, factor: 20 },
 };
 
 /** Combustibles que se resumen por tesela para la vista general del mapa. */
-export const SUMMARY_FUELS = ['g95', 'g95e10', 'g98', 'diesel', 'glp'];
+export const SUMMARY_FUELS = ['g95', 'g95e10', 'g98', 'diesel', 'glp', 'regular', 'premium'];
 
 /** Tamaño de tesela en grados. 1° ≈ 111 km de alto. */
 export const TILE_DEG = 1;
@@ -48,13 +64,14 @@ export function distanceKm(lat1, lon1, lat2, lon2) {
 }
 
 /** Convierte "1,589" / "1.589" / 1.589 en número; devuelve null si no es válido o está fuera de rango. */
-export function parsePrice(value, fuel) {
+export function parsePrice(value, fuel, currency = 'EUR') {
   if (value === null || value === undefined || value === '') return null;
   let n = typeof value === 'number' ? value : Number(String(value).trim().replace(',', '.'));
   if (!Number.isFinite(n) || n <= 0) return null;
-  if (n > 50) n = n / 1000; // algunas fuentes publican milésimas (1589 = 1,589 €)
+  const factor = CURRENCIES[currency]?.factor ?? 1;
+  if (factor === 1 && n > 50) n = n / 1000; // algunas fuentes publican milésimas (1589 = 1,589 €)
   const f = FUELS[fuel];
-  if (f && (n < f.min || n > f.max)) return null;
+  if (f && (n < f.min * factor || n > f.max * factor)) return null;
   return Math.round(n * 1000) / 1000;
 }
 
@@ -105,18 +122,18 @@ export function netSaving({ price, distKm, refPrice, refDistKm, liters, consumpt
   return Math.round(((refPrice - price) * liters - detourCost) * 100) / 100;
 }
 
-export function formatPrice(p, digits = 3) {
-  return Number.isFinite(p) ? p.toFixed(digits).replace('.', ',') : '—';
+export function formatPrice(p, digits = 3, decimal = ',') {
+  return Number.isFinite(p) ? p.toFixed(digits).replace('.', decimal) : '—';
 }
 
-export function formatMoney(v) {
+export function formatMoney(v, currency = 'EUR', locale = 'es-ES') {
   if (!Number.isFinite(v)) return '—';
-  return v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return v.toLocaleString(locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function formatKm(km) {
+export function formatKm(km, decimal = ',') {
   if (!Number.isFinite(km)) return '';
-  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0).replace('.', ',')} km`;
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0).replace('.', decimal)} km`;
 }
 
 export function timeAgo(iso, now = Date.now()) {
