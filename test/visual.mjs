@@ -122,6 +122,21 @@ await pg.clock.runFor(3000);
 await pg.waitForTimeout(800);
 const favAfterReload = await pg.textContent('#list');
 
+// 7) Con el mapa alejado y las favoritas abiertas, cambiar el idioma traduce la lista al momento
+pg = await page(mobile);
+await pg.addInitScript((k) => { localStorage.setItem('surtidor:favorites', JSON.stringify([{ key: k, name: 'Favorita', place: 'Francia' }])); localStorage.setItem('surtidor:geoAsked', 'true'); }, `FR/${frTile}/${frFav.i}`);
+await pg.goto('http://localhost:5199/');
+await pg.waitForTimeout(1000);
+await pg.click('#btn-favs');
+await pg.waitForTimeout(600);
+await pg.click('#btn-settings');
+await pg.selectOption('#lang-select', 'pt');
+await pg.click('#settings-form button[value="save"]');
+await pg.waitForTimeout(800);
+const langTitle = await pg.textContent('#sheet-title');
+const langFavBtn = await pg.textContent('#btn-favs');
+const langFavList = await pg.textContent('#list');
+
 await browser.close();
 server.close();
 console.log('Favoritas:', favText.replace(/\s+/g, ' ').trim().slice(0, 120));
@@ -133,5 +148,7 @@ console.log(`Radio 10 km en Sevilla: la app muestra ${radiusShown}, hay ${radius
 if (radiusShown !== radiusReal) problems.push('La lista del radio no incluye todas las gasolineras cercanas');
 if (generation < 2) problems.push('No se llegó a probar la recarga automática de precios');
 if (!/€\/L/.test(favAfterReload)) problems.push('Las favoritas pierden el precio tras la recarga automática');
+console.log(`Favoritas tras cambiar a portugués: «${langTitle}» / «${langFavBtn}» / «${langFavList.replace(/\s+/g, ' ').trim()}»`);
+if (langTitle !== 'Os seus favoritos' || !/^Favoritos/.test(langFavBtn) || !/\d,\d{3}/.test(langFavList)) problems.push('Al cambiar el idioma con las favoritas abiertas y el mapa alejado, la lista no se traduce');
 console.log(problems.length ? `PROBLEMAS:\n${problems.join('\n')}` : 'Prueba visual OK: sin errores de JavaScript');
 process.exit(problems.length ? 1 : 0);

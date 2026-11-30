@@ -591,7 +591,11 @@ function applyLanguage() {
   resetCaches();
   translatePage();
   state.fuelsShown = '';
-  if (state.index) { renderCredits(); refresh(); } else renderFuels();
+  if (!state.index) { renderFuels(); return; }
+  renderCredits();
+  // Se repinta ya la vista abierta: con el mapa alejado, refresh() no repinta las favoritas ni la ficha.
+  if (state.view === 'detail') renderDetail(); else renderList();
+  refresh();
 }
 
 // ── Eventos ──────────────────────────────────────────────────────────────────
