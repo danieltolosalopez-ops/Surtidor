@@ -404,7 +404,7 @@ function renderDetail() {
       <button type="button" class="ghost" data-act="fav" aria-pressed="${isFav}">${esc(isFav ? t('saved') : t('saveFav'))}</button>
     </div>
     <h2>${esc(stationName(st))}</h2>
-    <p class="muted">${esc(stationPlace(st))}${dist !== null ? ` · ${km(dist)}` : ''}</p>
+    <p class="muted">${esc([stationPlace(st), dist !== null ? km(dist) : ''].filter(Boolean).join(' · '))}</p>
     ${st.r ? `<p class="warn">${esc(t('restricted'))}</p>` : ''}
     ${has ? `<div class="hero" style="--c:${color}">
         <span>${esc(fuelName(f))}</span><b>${price(p, cc)}</b><small>${unit(f, cc)}</small>
@@ -479,9 +479,10 @@ function toggleFav(st) {
 async function share(st) {
   const url = `${isNative ? PUBLIC_URL : location.href.split('#')[0]}#${st.key}`;
   const p = st.p[state.fuel];
-  const text = p !== undefined
+  // Sin dirección (México no la publica) se quitan los paréntesis vacíos: «Nombre: …» en vez de «Nombre (): …».
+  const text = (p !== undefined
     ? t('shareText', { name: stationName(st), place: stationPlace(st), fuel: fuelName(state.fuel), price: `${price(p, st.cc)} ${unit(state.fuel, st.cc)}` })
-    : `${stationName(st)} (${stationPlace(st)})`;
+    : `${stationName(st)} (${stationPlace(st)})`).replace(' ()', '');
   try {
     if (navigator.share) { await navigator.share({ title: CFG.appName, text, url }); return; }
     await navigator.clipboard.writeText(`${text} ${url}`);

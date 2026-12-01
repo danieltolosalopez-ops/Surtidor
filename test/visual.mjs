@@ -137,6 +137,20 @@ const langTitle = await pg.textContent('#sheet-title');
 const langFavBtn = await pg.textContent('#btn-favs');
 const langFavList = await pg.textContent('#list');
 
+// 8) México no publica direcciones: la ficha no empieza por «·» y el texto para compartir no lleva «()»
+pg = await page({ ...mobile, geolocation: { latitude: 19.43, longitude: -99.13 }, permissions: ['geolocation'] });
+await pg.addInitScript(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.__compartido = d.text; } }));
+await pg.goto('http://localhost:5199/');
+await pg.waitForTimeout(1200);
+await pg.click('#sheet-handle');
+await pg.waitForTimeout(400);
+await pg.click('#list .row');
+await pg.waitForTimeout(500);
+const mxPlace = (await pg.textContent('#detail p.muted')).trim();
+await pg.click('[data-act="share"]');
+await pg.waitForTimeout(300);
+const mxShare = await pg.evaluate(() => window.__compartido || '');
+
 await browser.close();
 server.close();
 console.log('Favoritas:', favText.replace(/\s+/g, ' ').trim().slice(0, 120));
@@ -150,5 +164,8 @@ if (generation < 2) problems.push('No se llegó a probar la recarga automática 
 if (!/€\/L/.test(favAfterReload)) problems.push('Las favoritas pierden el precio tras la recarga automática');
 console.log(`Favoritas tras cambiar a portugués: «${langTitle}» / «${langFavBtn}» / «${langFavList.replace(/\s+/g, ' ').trim()}»`);
 if (langTitle !== 'Os seus favoritos' || !/^Favoritos/.test(langFavBtn) || !/\d,\d{3}/.test(langFavList)) problems.push('Al cambiar el idioma con las favoritas abiertas y el mapa alejado, la lista no se traduce');
+console.log(`México: ficha «${mxPlace}» / compartir «${mxShare}»`);
+if (!/^\d[\d,]* k?m$/.test(mxPlace)) problems.push('En México la ficha muestra un «·» suelto antes de la distancia');
+if (!/\$\/L$/.test(mxShare) || mxShare.includes('()')) problems.push('En México el texto para compartir lleva paréntesis vacíos');
 console.log(problems.length ? `PROBLEMAS:\n${problems.join('\n')}` : 'Prueba visual OK: sin errores de JavaScript');
 process.exit(problems.length ? 1 : 0);
