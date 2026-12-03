@@ -151,6 +151,18 @@ await pg.click('[data-act="share"]');
 await pg.waitForTimeout(300);
 const mxShare = await pg.evaluate(() => window.__compartido || '');
 
+// 9) El texto de ayuda del buscador cabe entero en la caja en los 4 idiomas (móvil de 390 px)
+const { _dicts } = await import('../public/i18n.js');
+pg = await page(mobile);
+await pg.goto('http://localhost:5199/');
+await pg.waitForTimeout(600);
+const cutHints = await pg.evaluate((hints) => {
+  const q = document.querySelector('#q');
+  const out = hints.filter(([, txt]) => { q.value = txt; return q.scrollWidth > q.clientWidth; }).map(([l, txt]) => `${l}: «${txt}»`);
+  q.value = '';
+  return out;
+}, Object.entries(_dicts).map(([l, d]) => [l, d.searchPh]));
+
 await browser.close();
 server.close();
 console.log('Favoritas:', favText.replace(/\s+/g, ' ').trim().slice(0, 120));
@@ -167,5 +179,6 @@ if (langTitle !== 'Os seus favoritos' || !/^Favoritos/.test(langFavBtn) || !/\d,
 console.log(`México: ficha «${mxPlace}» / compartir «${mxShare}»`);
 if (!/^\d[\d,]* k?m$/.test(mxPlace)) problems.push('En México la ficha muestra un «·» suelto antes de la distancia');
 if (!/\$\/L$/.test(mxShare) || mxShare.includes('()')) problems.push('En México el texto para compartir lleva paréntesis vacíos');
+if (cutHints.length) problems.push(`El texto de ayuda del buscador no cabe y sale cortado: ${cutHints.join(', ')}`);
 console.log(problems.length ? `PROBLEMAS:\n${problems.join('\n')}` : 'Prueba visual OK: sin errores de JavaScript');
 process.exit(problems.length ? 1 : 0);

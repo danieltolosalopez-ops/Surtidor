@@ -7,7 +7,7 @@ const T = {
   es: {
     title: 'Surtidor · Gasolineras baratas cerca de ti',
     searchLabel: 'Buscar un lugar',
-    searchPh: 'Buscar ciudad, calle o código postal',
+    searchPh: 'Ciudad, calle o código postal',
     settings: 'Ajustes',
     chooseFuel: 'Elige combustible',
     mapLabel: 'Mapa de gasolineras',
@@ -94,7 +94,7 @@ const T = {
   en: {
     title: 'Surtidor · Cheap fuel near you',
     searchLabel: 'Search for a place',
-    searchPh: 'Search a city, street or postcode',
+    searchPh: 'City, street or postcode',
     settings: 'Settings',
     chooseFuel: 'Choose fuel',
     mapLabel: 'Fuel station map',
