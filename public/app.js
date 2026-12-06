@@ -104,7 +104,12 @@ function unit(f, cc) { return `${cur(cc).symbol}/${FUELS[f]?.per || 'L'}`; }
 function price(p, cc) { return formatPrice(p, cur(cc).digits, decimalSep()); }
 function money(v, cc) {
   const ccy = currencyCode(cc);
-  return formatMoney(v, ccy, ccy === 'MXN' && getLang() === 'es' ? 'es-MX' : locale());
+  // En español, los pesos con la misma coma decimal que los precios («1101,00 $» junto a «22,02 $/L»),
+  // no «$1,101.00» con punto decimal.
+  if (ccy === 'MXN' && getLang() === 'es' && Number.isFinite(v)) {
+    return `${v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur(cc).symbol}`;
+  }
+  return formatMoney(v, ccy, locale());
 }
 function km(v) { return formatKm(v, decimalSep()); }
 function num(n) { return Number(n).toLocaleString(locale()); }

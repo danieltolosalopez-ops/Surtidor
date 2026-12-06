@@ -147,6 +147,7 @@ await pg.waitForTimeout(400);
 await pg.click('#list .row');
 await pg.waitForTimeout(500);
 const mxPlace = (await pg.textContent('#detail p.muted')).trim();
+const mxFill = (await pg.textContent('#detail .calc dd')).trim();
 await pg.click('[data-act="share"]');
 await pg.waitForTimeout(300);
 const mxShare = await pg.evaluate(() => window.__compartido || '');
@@ -176,7 +177,8 @@ if (generation < 2) problems.push('No se llegó a probar la recarga automática 
 if (!/€\/L/.test(favAfterReload)) problems.push('Las favoritas pierden el precio tras la recarga automática');
 console.log(`Favoritas tras cambiar a portugués: «${langTitle}» / «${langFavBtn}» / «${langFavList.replace(/\s+/g, ' ').trim()}»`);
 if (langTitle !== 'Os seus favoritos' || !/^Favoritos/.test(langFavBtn) || !/\d,\d{3}/.test(langFavList)) problems.push('Al cambiar el idioma con las favoritas abiertas y el mapa alejado, la lista no se traduce');
-console.log(`México: ficha «${mxPlace}» / compartir «${mxShare}»`);
+console.log(`México: ficha «${mxPlace}» / llenar «${mxFill}» / compartir «${mxShare}»`);
+if (!/^\d[\d.]*,\d{2}\s\$$/.test(mxFill)) problems.push(`En México (español) el importe no usa la coma decimal de los precios: «${mxFill}»`);
 if (!/^\d[\d,]* k?m$/.test(mxPlace)) problems.push('En México la ficha muestra un «·» suelto antes de la distancia');
 if (!/\$\/L$/.test(mxShare) || mxShare.includes('()')) problems.push('En México el texto para compartir lleva paréntesis vacíos');
 if (cutHints.length) problems.push(`El texto de ayuda del buscador no cabe y sale cortado: ${cutHints.join(', ')}`);
