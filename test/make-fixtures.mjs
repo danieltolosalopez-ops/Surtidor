@@ -83,6 +83,17 @@ for (let i = 0; i < 1200; i++) {
     e85_prix: rnd() < 0.2 ? 0.799 : null, gplc_prix: rnd() < 0.1 ? 0.999 : null,
   });
 }
+// Relleno por el centro de Francia hasta superar el mínimo que acepta el proveedor (6.000).
+// Sin números aleatorios, para que los datos de prueba de Portugal y México no cambien.
+for (let i = 0; i < 5000; i++) {
+  const lat = 44.05 + (i % 50) * 0.08, lon = -0.45 + Math.floor(i / 50) * 0.06, p = 1.72 + (i % 17) * 0.01;
+  fr.push({
+    id: 20000000 + i, cp: '18000', pop: 'R', adresse: `${i} ROUTE DE TEST`, ville: 'BOURGES',
+    geom: { lon: +lon.toFixed(5), lat: +lat.toFixed(5) },
+    gazole_maj: '2026-11-24T15:01:00+00:00', gazole_prix: +(p - 0.05).toFixed(3),
+    e10_maj: '2026-11-24T15:05:00+00:00', e10_prix: +p.toFixed(3),
+  });
+}
 await writeFile(path.join(dir, 'FR.json'), JSON.stringify(fr));
 
 // Portugal (DGEG): una fila por posto y combustible

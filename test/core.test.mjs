@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parsePrice, tileKey, tilesForBounds, distanceKm, netSaving, priceScale, normKey, titleCase, formatPrice, timeAgo, esc } from '../public/core.js';
 import { madridToISO, parse as parseES } from '../scripts/providers/es.mjs';
 import { parse as parsePT } from '../scripts/providers/pt.mjs';
+import { parse as parseFR, MIN_STATIONS as FR_MIN } from '../scripts/providers/fr.mjs';
 import { cleanName as cleanMX } from '../scripts/providers/mx.mjs';
 
 assert.equal(parsePrice('1,589', 'g95'), 1.589);
@@ -75,6 +76,11 @@ assert.equal(p0.name, 'Galp');
 assert.deepEqual(parsedPT.find((s) => s.id === 'esp98').prices, { g98: 2.134 }, 'especial 98 como 98 si no hay otra');
 assert.equal(parsedPT.find((s) => s.id === 'esp98').name, 'Posto Sul', 'marca genérica: se usa el nombre');
 assert.equal(parsedPT.some((s) => s.id === 'viejo'), false, 'precios de hace más de 90 días fuera');
+
+// Francia: una exportación a medias (como la de 2.793 estaciones del 06/12/2026) se rechaza
+const frRow = (i) => ({ id: i, geom: { lat: 48.8, lon: 2.3 }, adresse: 'RUE A', ville: 'PARIS', gazole_prix: 1.65, gazole_maj: '2026-12-06T01:00:00+00:00' });
+assert.throws(() => parseFR(JSON.stringify(Array.from({ length: 2793 }, (_, i) => frRow(i)))), /Muy pocas/, 'Francia a medias');
+assert.equal(parseFR(JSON.stringify(Array.from({ length: FR_MIN }, (_, i) => frRow(i)))).length, FR_MIN);
 
 // México: nombres sin forma jurídica
 assert.equal(cleanMX('ESTACION HIPODROMO SA DE CV'), 'Estacion Hipodromo');

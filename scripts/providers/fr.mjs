@@ -17,6 +17,9 @@ const ENDPOINTS = [
   'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/exports/json',
 ];
 
+// Por debajo de este número de estaciones con precio, la respuesta se considera incompleta.
+export const MIN_STATIONS = 6000;
+
 // Campo oficial -> código de la app
 const FUEL_FIELDS = {
   sp95: 'g95',
@@ -88,6 +91,9 @@ export function parse(text) {
       updated: toISO(updated),
     });
   }
+  // Lo normal son ≈ 9.600. A veces la exportación llega a medias (2.793 el 06/12/2026): mejor
+  // reutilizar los últimos datos completos que dejar media Francia sin gasolineras en el mapa.
+  if (stations.length < MIN_STATIONS) throw new Error(`Muy pocas estaciones con precio (${stations.length})`);
   return stations;
 }
 
