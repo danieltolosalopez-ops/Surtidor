@@ -5,6 +5,7 @@ import { madridToISO, parse as parseES } from '../scripts/providers/es.mjs';
 import { parse as parsePT } from '../scripts/providers/pt.mjs';
 import { parse as parseFR, MIN_STATIONS as FR_MIN } from '../scripts/providers/fr.mjs';
 import { cleanName as cleanMX } from '../scripts/providers/mx.mjs';
+import { _dicts, setLang, t, fuelName } from '../public/i18n.js';
 
 assert.equal(parsePrice('1,589', 'g95'), 1.589);
 assert.equal(parsePrice('1589', 'g95'), 1.589, 'milésimas');
@@ -86,5 +87,15 @@ assert.equal(parseFR(JSON.stringify(Array.from({ length: FR_MIN }, (_, i) => frR
 assert.equal(cleanMX('ESTACION HIPODROMO SA DE CV'), 'Estacion Hipodromo');
 assert.equal(cleanMX('SERVICIO LOS ALAMOS, S.A. DE C.V.'), 'Servicio los Alamos');
 assert.equal(cleanMX('DIAZ GAS S DE RL DE CV'), 'Diaz Gas');
+
+// Francés: ningún combustible queda tras «du»/«de» delante de vocal o h («du Essence ordinaire», «pas de Hydrogène»)
+setLang('fr');
+for (const code of Object.keys(_dicts.fr.fuels)) {
+  for (const key of ['bubblesHelp', 'zoomHelp', 'noneWithin', 'doesNotSell']) {
+    const s = t(key, { fuel: fuelName(code), r: 10 });
+    assert.doesNotMatch(s, /\b(du|de) [AEIOUYHÉÈaeiouyhéè]/, `francés: ${key} con ${code}: «${s}»`);
+  }
+}
+setLang('es');
 
 console.log('core: todas las pruebas OK');
