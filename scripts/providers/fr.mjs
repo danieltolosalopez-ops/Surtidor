@@ -18,7 +18,9 @@ const ENDPOINTS = [
 ];
 
 // Por debajo de este número de estaciones con precio, la respuesta se considera incompleta.
-export const MIN_STATIONS = 6000;
+// Lo normal son ≈ 9.650 (nunca menos de 9.629 entre el 2 y el 12/12/2026); las respuestas a medias
+// han sido de 2.793 (06/12) y 6.567 (11/12/2026).
+export const MIN_STATIONS = 8500;
 
 // Campo oficial -> código de la app
 const FUEL_FIELDS = {
@@ -91,7 +93,7 @@ export function parse(text) {
       updated: toISO(updated),
     });
   }
-  // Lo normal son ≈ 9.600. A veces la exportación llega a medias (2.793 el 06/12/2026): mejor
+  // Lo normal son ≈ 9.650. A veces la exportación llega a medias (2.793 el 06/12/2026): mejor
   // reutilizar los últimos datos completos que dejar media Francia sin gasolineras en el mapa.
   if (stations.length < MIN_STATIONS) throw new Error(`Muy pocas estaciones con precio (${stations.length})`);
   return stations;

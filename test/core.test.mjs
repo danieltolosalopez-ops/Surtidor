@@ -81,6 +81,8 @@ assert.equal(parsedPT.some((s) => s.id === 'viejo'), false, 'precios de hace má
 // Francia: una exportación a medias (como la de 2.793 estaciones del 06/12/2026) se rechaza
 const frRow = (i) => ({ id: i, geom: { lat: 48.8, lon: 2.3 }, adresse: 'RUE A', ville: 'PARIS', gazole_prix: 1.65, gazole_maj: '2026-12-06T01:00:00+00:00' });
 assert.throws(() => parseFR(JSON.stringify(Array.from({ length: 2793 }, (_, i) => frRow(i)))), /Muy pocas/, 'Francia a medias');
+// …y también la de 6.567 del 11/12/2026, que pasó el mínimo anterior (6.000)
+assert.throws(() => parseFR(JSON.stringify(Array.from({ length: 6567 }, (_, i) => frRow(i)))), /Muy pocas/, 'Francia a dos tercios');
 assert.equal(parseFR(JSON.stringify(Array.from({ length: FR_MIN }, (_, i) => frRow(i)))).length, FR_MIN);
 
 // México: nombres sin forma jurídica
