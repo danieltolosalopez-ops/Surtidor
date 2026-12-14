@@ -19,7 +19,7 @@
       this.el.style.backgroundSize = '64px 64px'; this.el.style.overflow = 'hidden';
       this.el.addEventListener('click', (e) => { if (e.target === this.el) this.fire('click'); });
     }
-    setView(c, z) { this.c = ll(c); this.z = Math.round(z); this.redraw(); clearTimeout(this._t); this._t = setTimeout(() => this.fire('moveend'), 0); return this; }
+    setView(c, z) { if (this.c) this.fire('movestart'); this.c = ll(c); this.z = Math.round(z); this.redraw(); clearTimeout(this._t); this._t = setTimeout(() => this.fire('moveend'), 0); return this; }
     getCenter() { return { ...this.c }; } getZoom() { return this.z; } setZoom(z) { return this.setView(this.c, z); }
     getBounds() { const w = this.el.clientWidth, h = this.el.clientHeight, p = proj(this.c.lat, this.c.lng, this.z); const a = unproj(p.x - w / 2, p.y - h / 2, this.z), b = unproj(p.x + w / 2, p.y + h / 2, this.z); return new Bounds(b.lat, a.lng, a.lat, b.lng); }
     point(c) { const p = proj(this.c.lat, this.c.lng, this.z), q = proj(c.lat, c.lng, this.z); return { x: q.x - p.x + this.el.clientWidth / 2, y: q.y - p.y + this.el.clientHeight / 2 }; }

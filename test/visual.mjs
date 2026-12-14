@@ -152,6 +152,26 @@ await pg.click('[data-act="share"]');
 await pg.waitForTimeout(300);
 const mxShare = await pg.evaluate(() => window.__compartido || '');
 
+// 8b) Al tocar en la lista «Cerca de ti» una gasolinera que no se ve en pantalla, la app mueve el mapa hasta ella:
+//     la ficha debe dar la misma distancia que la lista (antes decía «0 m») y, al volver, la lista sigue siendo «Cerca de ti».
+pg = await page({ ...mobile, geolocation: { latitude: 40.42, longitude: -3.70 }, permissions: ['geolocation'] });
+await pg.goto('http://localhost:5199/');
+await pg.waitForTimeout(1200);
+await pg.click('#sheet-handle');
+await pg.waitForTimeout(400);
+const farRows = await pg.evaluate(() => [...document.querySelectorAll('#list .row')].map((r) => ({ key: r.dataset.key, dist: r.querySelector('.meta').textContent.trim().split(/\s+/).slice(0, 2).join(' ') })));
+const panChecks = [];
+for (const row of farRows.slice(0, 8)) {
+  await pg.click(`#list .row[data-key="${row.key}"]`);
+  await pg.waitForTimeout(500);
+  const place = (await pg.textContent('#detail p.muted')).trim();
+  await pg.click('[data-act="back"]');
+  await pg.waitForTimeout(500);
+  const sub = await pg.textContent('#sheet-sub');
+  panChecks.push({ list: row.dist, place, near: sub.startsWith('Cerca de ti') });
+}
+const panBad = panChecks.filter((c) => !c.place.endsWith(c.list) || !c.near);
+
 // 9) El texto de ayuda del buscador cabe entero en la caja en los 4 idiomas (móvil de 390 px)
 const { _dicts } = await import('../public/i18n.js');
 pg = await page(mobile);
@@ -181,6 +201,9 @@ console.log(`México: ficha «${mxPlace}» / llenar «${mxFill}» / compartir «
 if (!/^\d[\d.]*,\d{2}\s\$$/.test(mxFill)) problems.push(`En México (español) el importe no usa la coma decimal de los precios: «${mxFill}»`);
 if (!/^\d[\d,]* k?m$/.test(mxPlace)) problems.push('En México la ficha muestra un «·» suelto antes de la distancia');
 if (!/\$\/L$/.test(mxShare) || mxShare.includes('()')) problems.push('En México el texto para compartir lleva paréntesis vacíos');
+console.log(`Fichas desde la lista «Cerca de ti» (Madrid): ${panChecks.length - panBad.length} de ${panChecks.length} con la distancia de la lista`);
+if (panChecks.length < 5) problems.push('No se pudo probar la distancia en la ficha (lista demasiado corta)');
+if (panBad.length) problems.push(`La ficha no da la misma distancia que la lista o la lista deja de ser «Cerca de ti»: ${panBad.map((c) => `lista ${c.list} / ficha «${c.place}»${c.near ? '' : ' / lista cambiada'}`).join('; ')}`);
 if (cutHints.length) problems.push(`El texto de ayuda del buscador no cabe y sale cortado: ${cutHints.join(', ')}`);
 console.log(problems.length ? `PROBLEMAS:\n${problems.join('\n')}` : 'Prueba visual OK: sin errores de JavaScript');
 process.exit(problems.length ? 1 : 0);

@@ -100,4 +100,10 @@ for (const code of Object.keys(_dicts.fr.fuels)) {
 }
 setLang('es');
 
+// Con una sola gasolinera se escribe en singular en los 4 idiomas («1 gasolinera», no «1 gasolineras»)
+for (const [l, d] of Object.entries(_dicts)) {
+  assert.match(d.stationsOne || '', /^1 \S+$/, `${l}: falta el singular de stationsN`);
+  assert.notEqual(d.stationsOne, d.stationsN.replace('{n}', '1'), `${l}: el singular es igual que el plural`);
+}
+
 console.log('core: todas las pruebas OK');

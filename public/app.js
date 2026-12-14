@@ -34,6 +34,7 @@ const state = {
   follow: false,      // el mapa sigue tu ubicación hasta que lo mueves tú
   locatedAt: 0,
   ref: null,
+  pinnedRef: null,    // punto de referencia fijado mientras la app mueve el mapa a una gasolinera de la lista
   ranked: [],
   nearest: null,
   median: null,
@@ -113,6 +114,8 @@ function money(v, cc) {
 }
 function km(v) { return formatKm(v, decimalSep()); }
 function num(n) { return Number(n).toLocaleString(locale()); }
+/** «1 gasolinera» / «12 gasolineras» (antes salía «1 gasolineras»). */
+function stationsText(n) { return n === 1 ? t('stationsOne') : t('stationsN', { n: num(n) }); }
 
 // ── Datos ────────────────────────────────────────────────────────────────────
 async function loadIndex() {
@@ -234,7 +237,7 @@ function renderOverview(b) {
   for (const ccy of new Set(items.map((i) => i.currency))) scales[ccy] = priceScale(items.filter((i) => i.currency === ccy).map((i) => i.p));
   const target = g > 1 ? z + 2 : Math.max(CFG.detailZoom || 9, 11);
   for (const it of items) {
-    const html = `<div class="zone" style="--c:${scales[it.currency](it.p).color}"><b>${price(it.p, it.cc)}</b><span>${t('stationsN', { n: num(it.n) })}</span></div>`;
+    const html = `<div class="zone" style="--c:${scales[it.currency](it.p).color}"><b>${price(it.p, it.cc)}</b><span>${stationsText(it.n)}</span></div>`;
     L.marker([it.lat, it.lon], { icon: L.divIcon({ className: 'pin-w', html, iconSize: [0, 0] }), keyboard: false })
       .on('click', () => map.flyTo([it.lat, it.lon], target))
       .addTo(layer);
@@ -246,6 +249,8 @@ function renderOverview(b) {
 
 /** Punto desde el que se mide el radio: tu ubicación si está a la vista; si no, el centro del mapa. */
 function refPoint() {
+  // Si la app movió el mapa para enseñar una gasolinera elegida en la lista, se sigue midiendo desde el mismo punto.
+  if (state.pinnedRef) return state.pinnedRef;
   const c = map.getCenter();
   const useUser = state.user && map.getBounds().pad(0.5).contains([state.user.lat, state.user.lon]);
   return useUser ? { lat: state.user.lat, lon: state.user.lon, kind: 'user' } : { lat: c.lat, lon: c.lng, kind: 'center' };
@@ -343,7 +348,7 @@ function renderList() {
   sub.textContent = [
     state.ref?.kind === 'user' ? t('nearYou') : t('aroundCenter'),
     t('radiusKm', { r: state.settings.radius }),
-    t('stationsN', { n: num(r.length) }),
+    stationsText(r.length),
     ...(Number.isFinite(state.median) ? [t('average', { p: `${price(state.median, cc)} ${unit(f, cc)}` })] : []),
   ].join(' · ');
   list.innerHTML = r.slice(0, 50).map(rowHTML).join('') || `<li class="empty">${esc(t('noResults'))}</li>`;
@@ -451,7 +456,14 @@ function select(key) {
   openSheet(true);
   renderDetail();
   const st = findStation(key);
-  if (st && !map.getBounds().contains([st.a, st.o])) map.panTo([st.a, st.o]);
+  if (st && !map.getBounds().contains([st.a, st.o])) {
+    // Mover el mapa hasta la gasolinera no cambia el punto de referencia: si no, la ficha decía «0 m»
+    // y al volver la lista ya no era «Cerca de ti». Si luego mueves tú el mapa, se vuelve a lo normal.
+    state.pinnedRef = state.ref;
+    appPan = true;
+    map.once('moveend', () => { appPan = false; });
+    map.panTo([st.a, st.o]);
+  }
   refreshSoon();
 }
 
@@ -510,6 +522,7 @@ function geoPlugin() {
 }
 
 let moving = false; // el mapa se está moviendo por la app (no por la persona)
+let appPan = false; // la app está moviendo el mapa hasta la gasolinera elegida
 function locate(auto = false) {
   const nativeGeo = geoPlugin();
   if (!nativeGeo && !navigator.geolocation) { if (!auto) toast(t('noGeo')); return; }
@@ -680,6 +693,7 @@ $('#settings').addEventListener('close', () => {
 
 map.on('moveend', refreshSoon);
 map.on('dragstart', () => { if (!moving) state.follow = false; });
+map.on('movestart', () => { if (!appPan) state.pinnedRef = null; });
 map.on('click', () => { if (matchMedia('(max-width: 899px)').matches) openSheet(false); });
 
 // Al llegar precios nuevos se vacía la caché de teselas: las favoritas abiertas se vuelven a cargar.
